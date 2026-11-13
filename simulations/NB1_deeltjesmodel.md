@@ -35,8 +35,6 @@ We nemen als voorbeeld twee fietsers, waarbij de fietser 1 een eenparige bewegin
 import numpy as np
 import matplotlib.pyplot as plt
 
-#aanpassing
-
 # Beginwaarden
 dt = 0.25                  #s
 t_e = 10                   #s
@@ -87,39 +85,45 @@ Maak het tijdsinterval $dt$ groter en vergelijk de afgelegde weg in de tien seco
 import numpy as np
 import matplotlib.pyplot as plt
 
-#aanpassing
-
 # Beginwaarden
-dt = 0.25                  #s
-t_e = 10                   #s
-N = int(t_e/dt)+1
-t = np.arange(0,t_e+dt,dt) #s
+dt = 2                     # s
+t_e = 10                   # s
+N = int(t_e / dt) + 1
+t = np.arange(N) * dt       # s
 
 # fietser 1
-x_1 = np.zeros(N)          #m     maakt array van lengte N met alleen maar waarde 0.
-v_1 = 5                    #m/s
+x_1 = np.zeros(N)           # m
+v_1 = 5                    # m/s
 
 # fietser 2
-x_2 = np.zeros(N)          #m     
-v_2 = np.zeros(N)          #m/s     
-a_2 = .5                   #m/s^2     
+x_2 = np.zeros(N)           # m
+v_2 = np.zeros(N)           # m/s
+a_2 = 0.5                  # m/s²
 
 # Uitvoeren van de simulatie
-for i in range(0,N-1):
-    x_1[i+1] = x_1[i] + v_1*dt
-    
-    x_2[i+1] = x_2[i] + v_2[i]*dt
-    v_2[i+1] = v_2[i] + a_2*dt
+for i in range(N - 1):
+    x_1[i + 1] = x_1[i] + v_1 * dt
 
-# Plotten van de gegevens.    
+    x_2[i + 1] = x_2[i] + v_2[i] * dt
+    v_2[i + 1] = v_2[i] + a_2 * dt
+
+
+print(f"Tijdstap: {dt} s")
+print(f"Fietser 1: {x_1[-1]:.3f} m")
+print(f"Fietser 2: {x_2[-1]:.3f} m")
+print(f"Exacte afstand fietser 2: {0.5 * a_2 * t_e**2:.3f} m")
+
 plt.figure()
 
-plt.xlabel('$t$(s)')
-plt.ylabel('$x$(m)')
+plt.xlabel('$t$ (s)')
+plt.ylabel('$x$ (m)')
+plt.title(f'Afgelegde weg bij dt = {dt} s')
 
-plt.plot(t,x_1,'r.', markersize=1, label='fietser 1')
-plt.plot(t,x_2,'b.', markersize=1, label='fietser 2')
+plt.plot(t, x_1, 'r.-', markersize=5, label='fietser 1')
+plt.plot(t, x_2, 'b.-', markersize=5, label='fietser 2')
 
+plt.legend()
+plt.grid()
 plt.show()
 ```
 
@@ -167,7 +171,6 @@ print(this_particle)
 
 ```python
 %whos
-#d
 ```
 
 Nu we een object hebben, laten we eens kijken of we de eigenschappen van het object kunnen opvragen:
@@ -223,7 +226,7 @@ Voorspel en controleer vervolgens met onderstaande code.
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
-
+#Er zijn vier deeltjes met een stap van 1.0 tussen elke deeltje op de x-richting van 0 naar 3.
 plt.figure()
 for particle in particle_array:
     plt.plot(particle.r[0],particle.r[1],'k.')
@@ -270,6 +273,41 @@ En als je wilt gaan voor een uitdaging:
 
 ```python
 ### YOUR CODE HERE ###
+import numpy as np
+import matplotlib.pyplot as plt
+
+class ParticleClass:
+    def __init__(self, m, v, r, R):
+        self.m = m
+        self.v = np.array(v, dtype=float)
+        self.r = np.array(r, dtype=float)
+        self.R = np.array(R, dtype=float)
+
+    def update_position(self, dt):
+        self.r += self.v * dt
+
+particle_array = []
+
+for i in range(10):
+    vx = np.random.uniform(-5, 5)
+    deeltje = ParticleClass(m=1,v=[vx, 0],r=[i * 2, 0],R=0.1)
+    particle_array.append(deeltje)
+
+dt = 1.0
+
+for particle in particle_array:
+    particle.update_position(dt)
+
+plt.figure()
+
+for particle in particle_array:
+    plt.scatter(particle.r[0], particle.r[1], color="blue")
+
+plt.xlabel("x (m)")
+plt.ylabel("y (m)")
+plt.title("Posities van 10 deeltjes na 1 seconde")
+plt.grid()
+plt.show()
 ```
 
 Onze simulaties worden snel “zwaar”. Er moeten veel berekeningen gedaan worden en dat kost nu eenmaal tijd. Nu is het wel zo dat sommige berekeningen meer tijd kosten dan anderen. Om te kijken of een stukje code geoptimaliseerd kan worden, moeten we een timer maken. Dat kan met onderstaande code:
