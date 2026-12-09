@@ -793,10 +793,12 @@ Maak de code hieronder voor twee deeltjes die bewegen in een afgesloten doos. Be
 
 ```python
 # Simulation parameters
-dt = 0.1         # time step
-num_steps = 500  # number of time steps
-particleA = ParticleClass(m=1.0, v=[0, 0], r=[0.0, 0.0],R=1.0)  
-### YOUR CODE HERE ###
+dt = 0.1
+num_steps = 500
+a = np.array([0.0, -5.0])
+
+particleA = ParticleClass(m=1.0, v=[0, 0], r=[0.0, 0.0], R=1.0)
+particleB = ParticleClass(m=1.0, v=[5, 0], r=[0.0, 0.0], R=1.0)
 
 track_x = []
 track_y = []
@@ -809,48 +811,48 @@ ax.set_aspect('equal')
 ax.set_title("Particle Animation")
 ax.set_xlabel("x")
 ax.set_ylabel("y")
-track_line, = ax.plot([], [], 'r--', linewidth=1)  
 
-# Create the particle as a red dot
+track_line, = ax.plot([], [], 'r--', linewidth=1)
 dotA, = ax.plot([], [], 'ro', markersize=10)
 dotB, = ax.plot([], [], 'bo', markersize=10)
 
-# Initialization function for animation
 def init():
-    dot.set_data([], [])
-    return dot,
+    dotA.set_data([], [])
+    dotB.set_data([], [])
+    track_line.set_data([], [])
+    return dotA, dotB, track_line
 
-# Update function for each frame
 def update(frame):
-    particleA.update_position()
-    particleA.update_velocity(a)
+    for particle in [particleA, particleB]:
+        particle.update_position()
+        particle.update_velocity(a)
 
-### YOUR CODE HERE ###
+        # Linker- en rechterwand
+        if particle.r[0] >= 9:
+            particle.r[0] = 9
+            particle.v[0] = -particle.v[0]
+        elif particle.r[0] <= -9:
+            particle.r[0] = -9
+            particle.v[0] = -particle.v[0]
+
+        # Onder- en bovenwand
+        if particle.r[1] >= 9:
+            particle.r[1] = 9
+            particle.v[1] = -particle.v[1]
+        elif particle.r[1] <= -9:
+            particle.r[1] = -9
+            particle.v[1] = -particle.v[1]
 
     track_x.append(particleA.r[0])
     track_y.append(particleA.r[1])
     track_line.set_data(track_x, track_y)
-    
+
     dotA.set_data([particleA.r[0]], [particleA.r[1]])
     dotB.set_data([particleB.r[0]], [particleB.r[1]])
+    return dotA, dotB, track_line
 
-    # Check if either particle is outside the bounds, np.abs could be used but is slower
-    if particleA.r[0]**2>100: 
-        particleA.v[0] = -particleA.v[0]
-    if particleA.r[1]**2>100: 
-        particleA.v[1] = -particleA.v[1]
-
-    if particleB.r[0]**2>100:
-        particleB.v[0] = -particleB.v[0]
-    if particleB.r[1]**2>100: 
-        particleB.v[1] = -particleB.v[1]
-
-    return dot, track_line
-
-# Create animation
 ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, interval=50)
 
-# For Jupyter notebook:
 from IPython.display import HTML
 HTML(ani.to_jshtml())
 ```
@@ -871,98 +873,87 @@ Nu je een beetje weet hoe een numeriek model werkt, hoe je boundaries kunt opgev
 ```
 
 ```{solution} ex-deeltjes_10
-Jouw antwoord.
+De deeltjes raken elkaar als de afstand tussen hun middelpunten twee keer de straal is. De simulatie controleert dit na elke tijdstap. Als de afstand dan kleiner is dan twee keer de straal, hebben de deeltjes elkaar al geraakt. Dat telt ook als een botsing.
 ```
 
 ```python tags=["NB1_botsingsvoorwaarde"]
-# Define a class for a particle
-
-# Maken van de class met botsing
 class ParticleClass:
     def __init__(self, m, v, r, R):
-        self.m = m                  
-        self.v = np.array(v, dtype=float)  
-        self.r = np.array(r, dtype=float)  
-        self.R = R 
+        self.m = m
+        self.v = np.array(v, dtype=float)
+        self.r = np.array(r, dtype=float)
+        self.R = R
 
     def update_position(self):
-        self.r += self.v * dt  
+        self.r += self.v * dt
 
     def collide_detection(self, other):
-        ### YOUR CODE HERE ###
-        return  dx**2+dy**2 < rr**2 
+        dx = self.r[0] - other.r[0]
+        dy = self.r[1] - other.r[1]
+        rr = self.R + other.R
+        return dx**2 + dy**2 <= rr**2
 ```
 
 ```python
 # Simulation parameters
-dt = 0.1         # time step
-num_steps = 200  # number of time steps
+dt = 0.1
+num_steps = 200
 
-particleA = ParticleClass(m=1.0, v=[2.5, 0], r=[-2.0, 0.0],R=0.45)  
-particleB = ParticleClass(m=1.0, v=[-1, 0], r=[0.0, 0.0],R=0.45)  
+particleA = ParticleClass(m=1.0, v=[2.5, 0], r=[-2.0, 0.0], R=0.45)
+particleB = ParticleClass(m=1.0, v=[-1, 0], r=[0.0, 0.0], R=0.45)
+particles = [particleA, particleB]
 
 track_x = []
 track_y = []
 
-
-# Creer de plot
-
+# Maak de plot
 fig, ax = plt.subplots()
-
 ax.set_xlim(-10, 10)
 ax.set_ylim(-10, 10)
 ax.set_aspect('equal')
 ax.set_title("Particle Animation")
 ax.set_xlabel("x")
 ax.set_ylabel("y")
-track_line, = ax.plot([], [], 'r--', linewidth=1)  
 
-# Toon het deeltje als een rode stip
-dot, = ax.plot([], [], 'ro', markersize=10); # semicolon to suppress output
+track_line, = ax.plot([], [], 'r--', linewidth=1)
 dotA, = ax.plot([], [], 'ro', markersize=10)
 dotB, = ax.plot([], [], 'bo', markersize=10)
 
-# Initaliseren voor de animatie
 def init():
-    dot.set_data([], [])
-    return dot,
+    dotA.set_data([], [])
+    dotB.set_data([], [])
+    track_line.set_data([], [])
+    return dotA, dotB, track_line
 
-# Updaten van de functie per frame
 def update(frame):
-    particleA.update_position()
-    particleB.update_position()
+    for particle in particles:
+        particle.update_position()
+
+        # Botsing met de linker- of rechterwand
+        grens = 10 - particle.R
+        if particle.r[0] >= grens:
+            particle.r[0] = grens
+            particle.v[0] = -particle.v[0]
+        elif particle.r[0] <= -grens:
+            particle.r[0] = -grens
+            particle.v[0] = -particle.v[0]
+
+    # A zit links van B. Wissel alleen als ze elkaar naderen.
+    if particleA.collide_detection(particleB):
+        if particleA.v[0] > particleB.v[0]:
+            oude_vA = particleA.v[0]
+            particleA.v[0] = particleB.v[0]
+            particleB.v[0] = oude_vA
 
     track_x.append(particleA.r[0])
     track_y.append(particleA.r[1])
     track_line.set_data(track_x, track_y)
-    
+
     dotA.set_data([particleA.r[0]], [particleA.r[1]])
     dotB.set_data([particleB.r[0]], [particleB.r[1]])
+    return dotA, dotB, track_line
 
-    # botsing tussen de deeltjes onderling
-    if particleA.collide_detection(particleB):
-        ### YOUR CODE HERE ###
-
-
-    # botsing met de wand
-    if particleA.r[0]**2>100: 
-        particleA.v[0] = -particleA.v[0]
-    if particleA.r[1]**2>100: 
-        particleA.v[1] = -particleA.v[1]
-
-    dot.set_data([particleB.r[0]], [particleB.r[1]])
-    if particleB.r[0]**2>100: 
-        particleB.v[0] = -particleB.v[0]
-    if particleB.r[1]**2>100: 
-        particleB.v[1] = -particleB.v[1]
-
-    return dot, track_line
-
-# Creeer animatie
 ani = FuncAnimation(fig, update, frames=range(num_steps), init_func=init, blit=True, interval=50)
-
-# Voor Jupyter notebook:
-from IPython.display import HTML
 HTML(ani.to_jshtml())
 ```
 
@@ -1020,7 +1011,7 @@ Wat is de beperkende factor in ons script om het aantal botsingen als functie va
 ```
 
 ```{solution} ex-deeltjes-12
-Jouw antwoord
+Bij een massaverhouding van 1 krijg je 3 botsingen. Bij 100 krijg je 31 en bij 10.000 krijg je 314. Zo zie je de eerste cijfers van pi terug. Dit geldt voor het model met één wand. In ons script kan een te grote tijdstap ervoor zorgen dat de simulatie botsingen mist of dubbel telt. Ook moet de animatie lang genoeg duren om de laatste botsing te zien.
 ```
 
 
@@ -1028,98 +1019,93 @@ Jouw antwoord
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
+from IPython.display import HTML
 
 class ParticleClass:
     def __init__(self, m, v, r, R):
-        self.m = m                  # mass of the particle
-        self.v = np.array(v, dtype=float)  # velocity vector
-        self.r = np.array(r, dtype=float)  # position vector
-        self.R = R                         # radius of the particle
+        self.m = m
+        self.v = np.array(v, dtype=float)
+        self.r = np.array(r, dtype=float)
+        self.R = R
 
     def update_position(self):
-        self.r += self.v * dt 
+        self.r += self.v * dt
 
     def collide_detection(self, other):
-        return np.linalg.norm(self.r - other.r) <= (self.R + other.R)
+        return np.linalg.norm(self.r - other.r) <= self.R + other.R
 
 # Simulation parameters
-dt = 0.1         # time step
-num_steps = 530  # number of time steps
+dt = 0.1
+num_steps = 530
 m1 = 1.0
-m2 = 1.0
+m2 = 50.0
 
-particleA = ParticleClass(m=m1, v=[0, 0], r=[-4.0, 0.0],R=0.45)  
-particleB = ParticleClass(m=m2, v=[-1, 0], r=[-2.0, 0.0],R=0.45)  
+particleA = ParticleClass(m=m1, v=[0, 0], r=[-4.0, 0.0], R=0.45)
+particleB = ParticleClass(m=m2, v=[-1, 0], r=[-2.0, 0.0], R=0.45)
 
-
-# Create the figure and axis
-
+# Maak de figuur
 fig, ax = plt.subplots()
-
 ax.set_xlim(-10, 10)
 ax.set_ylim(-10, 10)
 ax.set_aspect('equal')
 ax.set_title("Particle Animation")
 ax.set_xlabel("x")
 ax.set_ylabel("y")
-dot, = ax.plot([], [], 'ro', markersize=10); # semicolon to suppress output
 
-counter = 0
-
-# Create the particle as a red dot
 dotA, = ax.plot([], [], 'ro', markersize=10)
 dotB, = ax.plot([], [], 'bo', markersize=10)
 
+counter = 0
 counter_text = ax.text(-9.5, 9, "")
 
-# Initialization function for animation
 def init():
-    dot.set_data([], [])
-    return dot,
+    dotA.set_data([], [])
+    dotB.set_data([], [])
+    counter_text.set_text("Botsingen: 0")
+    return dotA, dotB, counter_text
 
-# Update function for each frame
 def update(frame):
     global counter
     particleA.update_position()
     particleB.update_position()
 
-    dotA.set_data([particleA.r[0]], [particleA.r[1]])
-    dotB.set_data([particleB.r[0]], [particleB.r[1]])
-
-    counter_text.set_text(f"Collisions: {counter}")
-
-    #collision detection and response
+    # Botsing tussen de twee deeltjes
     if particleA.collide_detection(particleB):
-        vA, vB, mA, mB, rA, rB = particleA.v, particleB.v, particleA.m, particleB.m, particleA.r, particleB.r
-        vA_new = vA - 2 * mB / (mA + mB) * np.dot(vA - vB, rA - rB) / (1e-12+np.linalg.norm(rA - rB))**2 * (rA - rB)
-        vB_new = vB - 2 * mA / (mA + mB) * np.dot(vB - vA, rB - rA) / (1e-12+np.linalg.norm(rB - rA))**2 * (rB - rA)
+        vA, vB = particleA.v, particleB.v
+        mA, mB = particleA.m, particleB.m
+        rA, rB = particleA.r, particleB.r
+
+        vA_new = vA - 2 * mB / (mA + mB) * np.dot(vA - vB, rA - rB) / (1e-12 + np.linalg.norm(rA - rB))**2 * (rA - rB)
+        vB_new = vB - 2 * mA / (mA + mB) * np.dot(vB - vA, rB - rA) / (1e-12 + np.linalg.norm(rB - rA))**2 * (rB - rA)
+
         particleA.v = vA_new
         particleB.v = vB_new
-        ### YOUR CODE HERE ###
+        counter += 1
 
-
-    # wall collision detection and response
-    if particleA.r[0]**2>100: # Check if particle is outside the bounds, np.abs could be used but is slower
+    # Botsing van deeltje A met een wand
+    if particleA.r[0]**2 > 100:
         particleA.v[0] = -particleA.v[0]
-        ### YOUR CODE HERE ###
-    if particleA.r[1]**2>100: 
+        counter += 1
+
+    if particleA.r[1]**2 > 100:
         particleA.v[1] = -particleA.v[1]
-        ### YOUR CODE HERE ###
+        counter += 1
 
-    dot.set_data([particleB.r[0]], [particleB.r[1]])
-    if particleB.r[0]**2>100: 
+    # Botsing van deeltje B met een wand
+    if particleB.r[0]**2 > 100:
         particleB.v[0] = -particleB.v[0]
+        counter += 1
 
-    if particleB.r[1]**2>100: 
+    if particleB.r[1]**2 > 100:
         particleB.v[1] = -particleB.v[1]
+        counter += 1
 
-    return dot, counter_text
+    dotA.set_data([particleA.r[0]], [particleA.r[1]])
+    dotB.set_data([particleB.r[0]], [particleB.r[1]])
+    counter_text.set_text(f"Botsingen: {counter}")
+    return dotA, dotB, counter_text
 
-# Create animation
 ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, interval=50)
-
-# For Jupyter notebook:
-from IPython.display import HTML
 HTML(ani.to_jshtml())
 ```
 
@@ -1129,8 +1115,7 @@ Pas de bovenstaande code aan zodat $m_1 = 1$ en $m_2 = 50$. Run de code en geef 
 
 
 ```python tags=["NB1_eindantwoord"]
-#num_botsingen = ...
-### YOUR CODE HERE ###
+#num_botsingen = 22
 ```
 
 ```{exercise}
