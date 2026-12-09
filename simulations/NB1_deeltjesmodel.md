@@ -520,9 +520,14 @@ Controleer je eigen antwoord door de functie hierboven even te vervangen door de
 # doorlopende doos
 def update(frame):
     particle.update_position()
+
+    if particle.r[0] > 10:
+        particle.r[0] -= 20
+    elif particle.r[0] < -10:
+        particle.r[0] += 20
+
     dot.set_data([particle.r[0]], [particle.r[1]])
-### YOUR CODE HERE ###
-    return dot,         
+    return dot,    
 ```
 
 ```{exercise} Harde wanden
@@ -536,8 +541,15 @@ Test wederom je code door de vernieuwde functie hierboven te plakken.
 # harde wanden
 def update(frame):
     particle.update_position()
+
+    if particle.r[0] >= 9:
+        particle.r[0] = 9
+        particle.v[0] = -particle.v[0]
+    elif particle.r[0] <= -9:
+        particle.r[0] = -9
+        particle.v[0] = -particle.v[0]
+
     dot.set_data([particle.r[0]], [particle.r[1]])
-### YOUR CODE HERE ###
     return dot,
 ```
 
@@ -549,10 +561,10 @@ Verander nu de code zodanig dat de beginsnelheid gegeven wordt door $\vec{v}=5\h
 
 ```python
 # Simulation parameters
-dt = 0.1         # time step
-num_steps = 500  # number of time steps
+dt = 0.1
+num_steps = 500
 
-### YOUR CODE HERE ###
+particle = ParticleClass(m=1.0, v=[5.0, 3.0], r=[0.0, 0.0], R=1.0)
 
 # Create the figure and axis
 fig, ax = plt.subplots()
@@ -564,7 +576,7 @@ ax.set_xlabel("x")
 ax.set_ylabel("y")
 
 # Create the particle as a red dot
-dot, = ax.plot([], [], 'ro', markersize=10);
+dot, = ax.plot([], [], 'ro', markersize=10)
 
 # Initialization function for animation
 def init():
@@ -574,14 +586,30 @@ def init():
 # Update function for each frame
 def update(frame):
     particle.update_position()
+
+    # Linker- en rechterwand
+    if particle.r[0] >= 9:
+        particle.r[0] = 9
+        particle.v[0] = -particle.v[0]
+    elif particle.r[0] <= -9:
+        particle.r[0] = -9
+        particle.v[0] = -particle.v[0]
+
+    # Onder- en bovenwand
+    if particle.r[1] >= 9:
+        particle.r[1] = 9
+        particle.v[1] = -particle.v[1]
+    elif particle.r[1] <= -9:
+        particle.r[1] = -9
+        particle.v[1] = -particle.v[1]
+
     dot.set_data([particle.r[0]], [particle.r[1]])
-    ### YOUR CODE HERE ###
     return dot,
 
 # Create animation
 ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, interval=50)
 
-# For Jupyter notebook:
+# For Jupyter notebook
 from IPython.display import HTML
 HTML(ani.to_jshtml())
 ```
@@ -617,12 +645,12 @@ class ParticleClass:
 
 
 ```python
-
 # Simulation parameters
-dt = 0.1         # time step
-num_steps = 500  # number of time steps
-particle = ParticleClass(m=1.0, v=[5.0, 0], r=[0.0, 0.0],R=1.0)  
-### YOUR CODE HERE ###
+dt = 0.1
+num_steps = 500
+particle = ParticleClass(m=1.0, v=[5.0, 0], r=[0.0, 0.0], R=1.0)
+a = np.array([0, -9.81])
+
 # Create the figure and axis
 fig, ax = plt.subplots()
 ax.set_xlim(-10, 10)
@@ -633,7 +661,7 @@ ax.set_xlabel("x")
 ax.set_ylabel("y")
 
 # Create the particle as a red dot
-dot, = ax.plot([], [], 'ro', markersize=10);
+dot, = ax.plot([], [], 'ro', markersize=10)
 
 # Initialization function for animation
 def init():
@@ -642,17 +670,32 @@ def init():
 
 # Update function for each frame
 def update(frame):
-    particle.update_velocity(a)
+    particle.v += a * dt
     particle.update_position()
-    
+
+    # Linker- en rechterwand
+    if particle.r[0] >= 9:
+        particle.r[0] = 9
+        particle.v[0] = -particle.v[0]
+    elif particle.r[0] <= -9:
+        particle.r[0] = -9
+        particle.v[0] = -particle.v[0]
+
+    # Onder- en bovenwand
+    if particle.r[1] >= 9:
+        particle.r[1] = 9
+        particle.v[1] = -particle.v[1]
+    elif particle.r[1] <= -9:
+        particle.r[1] = -9
+        particle.v[1] = -particle.v[1]
+
     dot.set_data([particle.r[0]], [particle.r[1]])
-    ### YOUR CODE HERE ###
     return dot,
 
 # Create animation
 ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, interval=50)
 
-# For Jupyter notebook:
+# For Jupyter notebook
 from IPython.display import HTML
 HTML(ani.to_jshtml())
 
@@ -666,7 +709,7 @@ Herinner wat we in Q1 hebben gedaan bij de basics van een numerieke simulatie...
 ```
 
 ```{solution} ex-deeltjesmodel-6
-Jouw antwoord hier...
+De totale energie blijft in de simulatie niet precies constant. Je ziet dit doordat het deeltje na een botsing met de vloer niet telkens tot dezelfde hoogte terugkomt. Bij een ideale elastische botsing zou dat wel gebeuren. De afwijking ontstaat doordat de simulatie de beweging en het moment van botsen benadert met tijdstappen van 0,1 seconde. Een kleinere tijdstap maakt die benadering nauwkeuriger.
 ```
 
 Een optie om de simulatie te verbeteren is de tijdstap $\Delta t$ kleiner te maken, maar dan hebben we ook meer geduld meer nodig - het aantal berekeningen schaalt met $\frac{1}{\Delta t}$. Een tweede optie is een meer directe oplossing: We weten dat $a = \mathrm{const.}$ en daarom weten we ook de bewegingsvergelijking van het deeltje!
