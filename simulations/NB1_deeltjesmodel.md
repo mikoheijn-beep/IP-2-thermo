@@ -328,6 +328,17 @@ eind = time.time()
 lengte = eind - start
 
 print("Dit kostte ", lengte, "seconde!")
+
+#Opgave 5:
+start = time.time()
+
+for i in range(100):
+    array = np.random.rand(N)
+
+tijd_nieuw = (time.time() - start) / 100
+
+print("Gemiddelde tijd:", tijd_nieuw, "seconden")
+print("Aantal keer sneller:", round(lengte / tijd_nieuw))
 ```
 
 Idealiter draaien we de bovenstaande code een aantal keer zodat we een goede schatting hebben van de rekentijd.
