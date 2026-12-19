@@ -221,10 +221,15 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```
 
 ```python tags=["NB3_tempfun"]
-def temperature(particles) -> float:
-    temp = 0.0 
-    ### YOUR CODE HERE ###
-    return temp
+def temperature(particles):
+    kB = 1.380649e-23
+    massa_eenheid = 4.81e-26  # kg, gemiddelde massa van een luchtmolecuul
+    snelheid_eenheid = 400    # m/s, zoals in NB2
+
+    totale_energie = sum(p.kin_energy for p in particles)
+    energie_joule = totale_energie * massa_eenheid * snelheid_eenheid**2
+
+    return energie_joule / (len(particles) * kB)
 ```
 
 <!-- #region tags=[] -->
@@ -236,23 +241,20 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 <!-- #endregion -->
 
 ```python tags=["NB3_check_const_temp"]
-# ruimte voor uitwerking
-
 particles = []
-temperatures = np.zeros(100, dtype=float)
-times = np.linspace(1, 100, 100)
-
 create_particles(particles)
+
+temperatures = np.zeros(100)
+times = np.arange(1, 101)
+
 for i in range(100):
     take_time_step(particles)
-    # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature')
-# plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.plot(times, temperatures)
+plt.xlabel("Tijdstap")
+plt.ylabel("Temperatuur (K)")
 plt.show()
 ```
 
