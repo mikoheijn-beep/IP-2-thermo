@@ -160,12 +160,12 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 ```
 
 ```python tags=["NB4_uniform_particles"]
-# jouw antwoord
-
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[0, V_0], r=pos, R=RADIUS))
 ```
 
 
@@ -175,12 +175,29 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```
 
 ```python tags=["NB4_numsteps"]
-# Jouw antwoord
+def calculate_num_steps():
+    return int(np.ceil(2 * BOX_SIZE_0 / (V_0 * DT)))
 
-#def calculate_num_steps():
-#    return ...
+particles = []
+create_uniform_particles(particles)
+num_steps = calculate_num_steps()
+times = np.arange(num_steps + 1) * DT
+energie_x = np.zeros(num_steps + 1)
+energie_y = np.zeros(num_steps + 1)
 
-### YOUR CODE HERE ###
+for i in range(num_steps + 1):
+    if i > 0:
+        take_time_step(particles)
+    energie_x[i] = sum(0.5 * p.m * p.v[0]**2 for p in particles)
+    energie_y[i] = sum(0.5 * p.m * p.v[1]**2 for p in particles)
+
+plt.figure()
+plt.plot(times, energie_x, label='x-richting')
+plt.plot(times, energie_y, label='y-richting')
+plt.xlabel('Tijd (simulatie-eenheden)')
+plt.ylabel('Kinetische energie (simulatie-eenheden)')
+plt.legend()
+plt.show()
 ```
 
 <!-- #region tags=[] -->
@@ -348,15 +365,13 @@ Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de 
 ```
 
 ```python tags=["NB4_maxwell2d"]
-# Jouw antwoord
-
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
 
 plt.figure()
-plt.xlabel('Speed')
-plt.ylabel('Count')
+plt.xlabel('Snelheid (simulatie-eenheden)')
+plt.ylabel('Kansdichtheid (per snelheidseenheid)')
 
 create_uniform_particles(particles)
 
@@ -369,8 +384,26 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
-def maxwell2d(v,a):
-### YOUR CODE HERE ###
+def maxwell2d(v, a):
+    # a = m / (2 k_B T)
+    return 2 * a * v * np.exp(-a * v**2)
+
+centra = (bins[:-1] + bins[1:]) / 2
+parameters, _ = curve_fit(maxwell2d, centra, norm_counts, bounds=(0, np.inf))
+m = particles[0].m
+kT_fit = m / (2 * parameters[0])
+print(f'Fit: k_B T = {kT_fit:.4f} energie-eenheden')
+
+v = np.linspace(0, bins[-1], 300)
+plt.stairs(norm_counts, bins, fill=True, alpha=0.4, label='Simulatie')
+plt.plot(v, maxwell2d(v, parameters[0]), label='Maxwell-Boltzmannfit')
+plt.legend()
+plt.show()
+
+# Opgave 4: in 2D is de gemiddelde kinetische energie per deeltje gelijk aan k_B T.
+kT_verwacht = 0.5 * m * V_0**2
+print(f'Verwacht: k_B T = {kT_verwacht:.4f} energie-eenheden')
+print(f'Relatieve afwijking van de temperatuur: {kT_fit / kT_verwacht - 1:+.1%}')
 ```
 
 ```{exercise}
