@@ -245,7 +245,9 @@ particles = []
 create_particles(particles)
 
 temperatures = np.zeros(100)
-times = np.arange(1, 101)
+# NB2: 1 nm per lengte-eenheid en 400 m/s per snelheidseenheid
+tijdstap_ps = DT * (1e-9 / 400) * 1e12
+times = np.arange(1, 101) * tijdstap_ps
 
 for i in range(100):
     take_time_step(particles)
@@ -253,7 +255,7 @@ for i in range(100):
 
 plt.figure()
 plt.plot(times, temperatures)
-plt.xlabel("Tijdstap")
+plt.xlabel("Tijd (ps)")
 plt.ylabel("Temperatuur (K)")
 plt.show()
 ```
