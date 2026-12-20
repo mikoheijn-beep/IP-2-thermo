@@ -161,10 +161,14 @@ def create_particles(particles):
         y = np.random.uniform(-box_height/2 + RADIUS, box_height/2 - RADIUS)
         particles.append(ParticleClass(m=1.0, v=[vx, vy], r=[x, y], R=RADIUS))
     
+MASSA_EENHEID = 4.81e-26  # kg per massa-eenheid
+ENERGIE_EENHEID = MASSA_EENHEID * 1000**2  # J, want 1 nm/ps = 1000 m/s
+K_B = 1.380649e-23  # J/K
+
 def temperature(particles) -> float:
-    # De oplossing van je vorige werkblad
-    ### YOUR CODE HERE ###
-    return 0.0
+    # In twee dimensies is de gemiddelde kinetische energie per deeltje k_B T.
+    energie = sum(p.kin_energy for p in particles) * ENERGIE_EENHEID
+    return energie / (len(particles) * K_B)
         
 def handle_collisions(particles):
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
@@ -310,10 +314,16 @@ def left_right_collision(particle: ParticleClass):
     global box_length, v_piston, impulse_outward
     if particle.r[0] > box_length/2 - particle.R:
         # bereken de waarde voor de positie van het deeltje, de snelheid van het deeltje en de verandering van de totale stoot (impulse_outward) voor de rechter wand
-        ### YOUR CODE HERE ###
+        particle.r[0] = box_length/2 - particle.R
+        stoot = 2 * particle.m * (particle.v[0] - v_piston)
+        particle.v[0] = 2 * v_piston - particle.v[0]
+        impulse_outward += stoot
     elif particle.r[0] < -box_length/2 + particle.R:
         # bereken de waarde voor de positie van het deeltje, de snelheid van het deeltje en de verandering van de totale stoot (impulse_outward) voor de linker wand
-        ### YOUR CODE HERE ###
+        particle.r[0] = -box_length/2 + particle.R
+        stoot = 2 * particle.m * (-particle.v[0] - v_piston)
+        particle.v[0] = -2 * v_piston - particle.v[0]
+        impulse_outward += stoot
 ```
 
 Nu moeten we de simulatie opnieuw uitvoeren, om te controleren of de functie die je zojuist hebt opgesteld ook klopt:
@@ -342,12 +352,8 @@ for i in range(num_steps):
     temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Volume')
-plt.ylabel('Temperature')
-
-temperatures = np.asarray(temperatures)
-
-### YOUR CODE HERE ###
+plt.xlabel('Oppervlakte (nm²)')
+plt.ylabel('Temperatuur (K)')
 
 plt.plot(volumes, temperatures, '-r')
 
@@ -378,10 +384,14 @@ create_particles(particles)     # resetten deeltjes
 
 for i in range(num_steps):
     take_time_step(particles)
-    # RUIMTE VOOR UITWERKING
-    ### YOUR CODE HERE ###
+    volumes[i] = box_length * box_height
+    pressures[i] = pressure
 
-# PLOT GRAFIEK
+plt.figure()
+plt.plot(volumes, pressures)
+plt.xlabel('Oppervlakte (nm²)')
+plt.ylabel('Druk (simulatie-eenheden)')
+plt.show()
 ```
 
 Als je simulatie klopt heeft deze grafiek de vorm van een machtsfunctie met een negatieve exponent. 
@@ -394,9 +404,9 @@ _hint: dit is een experiment waarbij de wanden bewegen en de arbeid dus verander
 ```
 
 ```{solution} ex-arbeid-05
-Jouw antwoord hier...
-
-### YOUR CODE HERE ###
+Voor een ideaal gas bij een quasi-statische adiabatische compressie geldt $P A^\gamma = \text{constant}$, met $A$ de oppervlakte in ons 2D-model.
+De deeltjes hebben twee vrijheidsgraden, dus per deeltje geldt $c_V=k_B$ en $c_P=c_V+k_B=2k_B$.
+Daarom is $\gamma=c_P/c_V=2$ en verwachten we voor $P$ als functie van $A$ de exponent $-2$.
 
 ```
 
@@ -408,15 +418,17 @@ Wat is de eis voor een ideaal gas waar onze simulatie niet aan voldoet? Wat zou 
 ```
 
 ```{solution} ex-arbeid-07
-Jouw antwoord hier...
-
-### YOUR CODE HERE ###
+In een ideaal gas is de ruimte die de deeltjes zelf innemen verwaarloosbaar.
+Onze deeltjes zijn schijven met een totale oppervlakte $N\pi R^2$. Bij compressie neemt hun aandeel in de beschikbare ruimte toe.
+Door `RADIUS` te verkleinen wordt dit effect kleiner. Omdat ook de tijdstap van de straal afhangt, moeten we die opnieuw berekenen.
 ```
 
 ```python
 # Ruimte voorverificatie als je dat wilt
 
-### YOUR CODE HERE ###
+oppervlakte_deeltjes = N * np.pi * RADIUS**2
+print(f'Oppervlaktefractie bij de start: {oppervlakte_deeltjes / BOX_SIZE_0**2:.1%}')
+print(f'Na compressie: {oppervlakte_deeltjes / volumes[-1]:.1%}')
 ```
 
 ## Eerste hoofdwet
@@ -456,11 +468,20 @@ def left_right_collision(particle: ParticleClass):
     if particle.r[0] > box_length/2 - particle.R:
         # kopieer de correcte code voor de positie van het deeltje, de snelheid van het deeltje, en de stoot als gevolg van de botsing met de rechter wand uit opgave 'wandbotsing'
         # voeg nu ook de arbeid toe
-        ### YOUR CODE HERE ###
+        particle.r[0] = box_length/2 - particle.R
+        stoot = 2 * particle.m * (particle.v[0] - v_piston)
+        particle.v[0] = 2 * v_piston - particle.v[0]
     elif particle.r[0] - particle.R < -box_length / 2:
         # kopieer de correcte code voor de positie van het deeltje, de snelheid van het deeltje, en de stoot als gevolg van de botsing met de linker wand uit opgave 'wandbotsing'
         # voeg nu ook de arbeid toe
-        ### YOUR CODE HERE ###
+        particle.r[0] = -box_length/2 + particle.R
+        stoot = 2 * particle.m * (-particle.v[0] - v_piston)
+        particle.v[0] = -2 * v_piston - particle.v[0]
+    else:
+        return
+
+    impulse_outward += stoot
+    work += v_piston * stoot  # Arbeid door het gas is negatief bij compressie.
 
 ```
 
@@ -484,11 +505,34 @@ v_piston = V_PISTON_0
 create_particles(particles)     # resetten deeltjes 
 
 # geef hier de code voor de grafiek tijdens de 1000 tijdsstapjes waarin het volume wordt verkleind.
-### YOUR CODE HERE ###
+def meet_slag(aantal_stappen):
+    temperaturen = [temperature(particles)]
+    arbeid = [work * ENERGIE_EENHEID]
+    for i in range(aantal_stappen):
+        take_time_step(particles)
+        temperaturen.append(temperature(particles))
+        arbeid.append(work * ENERGIE_EENHEID)
+    return temperaturen, arbeid
+
+compressie = meet_slag(1000)
 v_piston = -V_PISTON_0 # zuiger richting wordt omgedraaid
 # geef hier de code voor de grafiek tijdens de 1000 tijdsstapjes waarin het volume wordt vergroot tot de beginpositie.
 # Plot vervolgens de twee grafieken samen in een assenstelsel en geef ze een verschillende kleur.
-### YOUR CODE HERE ###
+expansie = meet_slag(1000)
+
+def plot_cyclus(compressie, expansie):
+    plt.figure()
+    plt.plot(*compressie, color='tab:red', label='Compressie')
+    plt.plot(*expansie, color='tab:blue', linestyle='--', label='Expansie')
+    # Zonder warmte-uitwisseling geldt W = -ΔU.
+    T = np.array([compressie[0][0], max(compressie[0] + expansie[0])])
+    plt.plot(T, -N * K_B * (T - T[0]), 'k:', label='Eerste hoofdwet')
+    plt.xlabel('Temperatuur (K)')
+    plt.ylabel('Cumulatieve arbeid door het gas (J)')
+    plt.legend()
+    plt.show()
+
+plot_cyclus(compressie, expansie)
 ```
 
 ```{exercise} Afhankelijk van snelheid
@@ -506,7 +550,11 @@ box_length = BOX_SIZE_0         # zetten zuiger terug
 v_piston = 5 * V_PISTON_0
 create_particles(particles)     # resetten deeltjes
 
-### YOUR CODE HERE ###
+print(f'Snelheid per zuiger: {abs(v_piston) * 1000:g} m/s')
+compressie_snel = meet_slag(200)
+v_piston = -v_piston
+expansie_snel = meet_slag(200)
+plot_cyclus(compressie_snel, expansie_snel)
 ```
 
 In deze laatste simulatie zie je (bij een correcte code) dat nog altijd netjes wordt voldaan aan de eerste hoofdwet. Ondanks dat, zie je dat het systeem niet terugkeert naar de begintoestand. In het boek wordt dit omschreven in het deel over 'quasi-equilibrium': Processen moeten voldoende traag plaatsvinden zodat er zich een evenwicht kan vormen binnen het gas. Als processen te snel plaatsvinden is er geen sprake van equilibrium en kun je de macroscopische thermodynamische formules niet langer gebruiken. 
