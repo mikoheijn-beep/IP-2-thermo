@@ -351,13 +351,19 @@ particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
-### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(len(times)):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+# Zonder wandbotsing is de druk die stap nul. Bij een botsing geeft de
+# overgedragen impuls een piek waarvan de hoogte afhangt van de totale stoot.
 
 plt.figure()
-plt.xlabel('Time [step]')
-plt.ylabel('Pressure [a.u.]')
+plt.xlabel('Tijd (ps)')
+plt.ylabel('Druk (simulatie-eenheden)')
 
-plt.plot(times, pressures, '-r')
+plt.plot(times * tijdstap_ps, pressures, '-r')
 
 plt.show()
 
@@ -380,7 +386,25 @@ Zet je initiële waarden weer terug.
 <!-- #endregion -->
 
 ```python tags=[]
-### YOUR CODE HERE ###
+N_oud, lengte_oud = N, BOX_SIZE_0
+try:
+    N = 400
+    # Houd N / oppervlakte gelijk, anders stijgen de dichtheid en de druk.
+    BOX_SIZE_0 = lengte_oud * np.sqrt(N / N_oud)
+    deeltjes_400 = []
+    create_particles(deeltjes_400)
+    druk_400 = np.zeros(100)
+    for i in range(100):
+        take_time_step(deeltjes_400)
+        druk_400[i] = pressure
+finally:
+    N, BOX_SIZE_0 = N_oud, lengte_oud
+
+plt.figure()
+plt.plot(np.arange(1, 101) * tijdstap_ps, druk_400, '-r')
+plt.xlabel('Tijd (ps)')
+plt.ylabel('Druk (simulatie-eenheden)')
+plt.show()
 
 ```
 
@@ -429,7 +453,16 @@ times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
-### YOUR CODE HERE ###
+pressure = 0.0
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.plot(times * tijdstap_ps, pressures, '-r')
+plt.xlabel('Tijd (ps)')
+plt.ylabel('Gemiddelde druk (simulatie-eenheden)')
+plt.show()
 
 ```
 
@@ -441,7 +474,9 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+In twee dimensies delen we de kracht door de lengte van de wand. Dat geeft een druk in N/m.
+De fietsband is driedimensionaal en 10 bar is een kracht per oppervlakte in N/m².
+Om de twee te vergelijken zouden we ook de diepte van het model moeten kennen.
 ```
 
 
@@ -453,7 +488,9 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+Het gemiddelde schuift bij elke tijdstap mee doordat we de nieuwe druk combineren met het vorige gemiddelde.
+Een meting van $k$ stappen geleden heeft gewicht $\alpha(1-\alpha)^k$.
+Bij $\alpha=0{,}1$ blijft per stap 90% van de vorige bijdrage over. Daardoor dalen de pieken tussen wandbotsingen exponentieel.
 ```
 
 
@@ -483,7 +520,16 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+# De totale kinetische energie is de som van m*v²/2 over alle deeltjes.
+druk_theorie = sum(p.kin_energy for p in particles) / BOX_SIZE_0**2
+# Laat de eerste 50 stappen weg omdat het gemiddelde bij nul begint.
+druk_gemeten = np.mean(pressures[50:])
+afwijking = (druk_gemeten - druk_theorie) / druk_theorie
+print(f'Ideale druk = {druk_theorie:.3f} simulatie-eenheden')
+print(f'Gemeten druk = {druk_gemeten:.3f} simulatie-eenheden')
+print(f'Relatieve afwijking = {afwijking:+.1%}')
+# Het aantal wandbotsingen fluctueert. Ook nemen de deeltjes ruimte in,
+# waardoor de druk systematisch hoger kan zijn dan voor een ideaal gas.
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -496,8 +542,17 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 
 ```{solution} ex-druktemp9b
-Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+In een kubus met ribbe $l$ geeft een deeltje per botsing met dezelfde wand een stoot $2m|v_x|$.
+De tijd tussen twee van die botsingen is $2l/|v_x|$. De gemiddelde kracht is dus $mv_x^2/l$.
+We delen door het wandoppervlak $l^2$ en tellen alle bijdragen op. Met $V=l^3$ en drie gelijkwaardige richtingen volgt
+
+$$
+P = \frac{Nm}{V}\langle v_x^2\rangle
+  = \frac{Nm}{3V}\langle v^2\rangle.
+$$
+
+Omdat $\frac12 m\langle v^2\rangle=\frac32 k_B T$, geldt $PV=Nk_B T$.
+Vergelijk dit met $PV=nRT$. Met $N=nN_A$ volgt $R=N_A k_B$, waarbij $N_A$ de constante van Avogadro is.
 ```
 
 
