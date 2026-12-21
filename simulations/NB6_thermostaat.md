@@ -115,13 +115,35 @@ def left_right_collision(particle: ParticleClass):
     """ verzorgen van botsingen met wand links en rechts, die als zuiger kunnen bewegen """
     global box_length, v_piston, impulse_outward, work
     if particle.r[0] > box_length/2 - particle.R:
-        # kopieer de correcte code van de functie zoals je die in het vorige werkblad hebt opgesteld
-        ### YOUR CODE HERE ###
+        particle.r[0] = box_length/2 - particle.R
+        stoot = 2 * particle.m * (particle.v[0] - v_piston)
+        particle.v[0] = 2 * v_piston - particle.v[0]
     elif particle.r[0] < -box_length/2 + particle.R:
-        # kopieer de correcte code van de functie zoals je die in het vorige werkblad hebt opgesteld
-        ### YOUR CODE HERE ###
+        particle.r[0] = -box_length/2 + particle.R
+        stoot = 2 * particle.m * (-particle.v[0] - v_piston)
+        particle.v[0] = -2 * v_piston - particle.v[0]
+    else:
+        return
 
-    return temp
+    impulse_outward += stoot
+    work += v_piston * stoot  # Arbeid door het gas is negatief bij compressie.
+
+def create_particles(particles):
+    particles.clear()
+    for _ in range(N):
+        vx = np.random.uniform(-V_0, V_0)
+        vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)
+        x = np.random.uniform(-box_length/2 + RADIUS, box_length/2 - RADIUS)
+        y = np.random.uniform(-box_height/2 + RADIUS, box_height/2 - RADIUS)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=[x, y], R=RADIUS))
+
+# Dezelfde massa als in de drukberekening. 1 nm/ps = 1000 m/s.
+energie_eenheid = 28 * 1.7e-27 * 1000**2  # 4.76e-20 J
+
+def temperature(particles):
+    # In 2D geldt U = N k_B T.
+    energie = sum(p.kin_energy for p in particles) * energie_eenheid
+    return energie / (len(particles) * k_B)
         
 def handle_collisions(particles):
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
@@ -233,17 +255,22 @@ def top_down_collision(particle: ParticleClass) -> None:
     """ verzorgen van botsingen met wand boven en onder, die als thermostaat kunnen werken """
     global box_height, set_temp, impulse_outward, heat
     if particle.r[1] > box_height/2 - particle.R:
-        v_voor = particle.v
+        v_voor = particle.v.copy()
         kin_voor = particle.kin_energy
         particle.r[1] = box_height/2 - particle.R
         particle.v[1] *= -1
-        ### YOUR CODE HERE ###
     elif particle.r[1] < -box_height/2 + particle.R:
-        v_voor = particle.v
+        v_voor = particle.v.copy()
         kin_voor = particle.kin_energy
         particle.r[1] = -box_height/2 + particle.R
         particle.v[1] *= -1
-        ### YOUR CODE HERE ###
+    else:
+        return
+
+    if set_temp > 0:
+        particle.v *= np.sqrt(set_temp / temperature(particles))
+    impulse_outward += particle.m * abs(particle.v[1] - v_voor[1])
+    heat += particle.kin_energy - kin_voor
 ```
 
 Met deze nieuwe definitie van de functies, draaien we een simulatie waarin we zowel de temperatuur als de druk plotten als functie van het volume.
@@ -356,7 +383,23 @@ print(a_init)
 def power_law(vol, a, b, n):
     return a * (vol-b)**n    
 
-### YOUR CODE HERE ###
+# De startschatting gebruikt V**(-n_init), de fitfunctie gebruikt (V-b)**n.
+if not np.isfinite(a_init) or n_init <= 0 or a_init <= 0:
+    # Bij een onbruikbare schatting beginnen we met de ideale isotherm P V = constant.
+    n_init = 1
+    a_init = np.mean(pressures * volumes)
+parameters, _ = curve_fit(power_law, volumes, pressures,
+                          p0=[a_init, 0, -n_init],
+                          bounds=([0, 0, -np.inf], [np.inf, min(volumes), 0]))
+a, b, n = parameters
+print(f'P = {a:.4g} (V - {b:.2f})^{n:.3f} met V in nm² en P in simulatie-eenheden')
+plt.figure()
+plt.plot(volumes, pressures, label='Simulatie', alpha=0.5)
+plt.plot(volumes, power_law(volumes, a, b, n), 'r', label='Fit')
+plt.xlabel('Oppervlakte (nm²)')
+plt.ylabel('Druk (simulatie-eenheden)')
+plt.legend()
+plt.show()
 
 ```
 
@@ -368,7 +411,8 @@ Als je ervan uit kan gaan dat de afvoer van warmte evenredig is met het verschil
 ```
 
 ```{solution} ex-thermostat-06
-### YOUR CODE HERE ###
+Bij een kleiner volume stijgt de druk. De zuigers bewegen even snel door en leveren daardoor per seconde meer arbeid aan het gas.
+De thermostaat kan pas meer warmte afvoeren als het temperatuurverschil met de wand groter wordt. Daarom stijgt de gastemperatuur boven de ingestelde temperatuur.
 ```
 
 
@@ -390,7 +434,19 @@ plt.ylabel('Energy [J]')
 # maak de juiste combinatie van `temperatures`, `works`, en `heats` die contstant is. Let daarbij netjes op de eenheden. 
 # plot deze combinatie als functie van de `volumes`.
 
-### YOUR CODE HERE ###
+# Q is warmte naar het gas en W is arbeid door het gas, dus ΔU = Q - W.
+U = N * k_B * temperatures
+W = works * energie_eenheid
+Q = heats * energie_eenheid
+energiebalans = U + W - Q
+U_start = N * k_B * set_temp
+print(f'U_start = {N} × {k_B} J/K × {set_temp:.2f} K = {U_start:.4e} J')
+print(f'Grootste afwijking: {np.max(np.abs(energiebalans - U_start)):.2e} J')
+plt.plot(volumes, energiebalans, label='U + W - Q')
+plt.axhline(U_start, color='red', linestyle='--', label='Beginenergie')
+plt.ylim(0, 1.2 * U_start)
+plt.legend()
+plt.show()
 ```
 
 In het boek wordt uitgelegd dat er maar twee vormen van energieoverdracht zijn van een systeem naar de omgeving. Dit kan via warmteoverdracht of via arbeid.
